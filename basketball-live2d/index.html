@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live2D 角色交互工坊 · 篮球小黄</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="stage" id="stage">
+    <div class="studio-backdrop" aria-hidden="true"></div>
+    <canvas id="live2d-canvas" aria-label="Live2D 交互角色画布"></canvas>
+
+    <!-- Click ripple feedback layer -->
+    <div class="fx-layer" id="fx-layer" aria-hidden="true"></div>
+
+    <!-- Subtle top-left gallery placard -->
+    <header class="placard">
+      <div class="placard-title">
+        <span class="dot"></span>
+        <h1>CLAY LIVE2D</h1>
+        <span class="badge" id="layer-count-badge">17 LAYERS</span>
+      </div>
+      <div class="status-pill" id="status-pill">视线追踪中</div>
+    </header>
+
+    <!-- Bottom minimal interaction hints -->
+    <footer class="hint-bar" id="hint-bar">
+      <span>移动鼠标追踪视线</span>
+      <i class="sep"></i>
+      <span>摸头 / 轻点头部</span>
+      <i class="sep"></i>
+      <span>点击篮球抛球</span>
+      <i class="sep"></i>
+      <span>戳肚子缩头护球</span>
+      <i class="sep"></i>
+      <span>点裤脚跳跃</span>
+    </footer>
+
+    <!-- Top-right floating toggle for studio console -->
+    <button class="console-toggle" id="console-toggle" type="button" aria-expanded="true" title="展开/收起控制台">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3l9 4.5-9 4.5-9-4.5L12 3z"/>
+        <path d="M3 12l9 4.5 9-4.5"/>
+        <path d="M3 16.5l9 4.5 9-4.5"/>
+      </svg>
+      <span>控制台</span>
+    </button>
+
+    <!-- Collapsible Studio Inspector Panel -->
+    <aside class="console-panel" id="console-panel" aria-label="Live2D 控制台">
+      <div class="panel-header">
+        <div>
+          <h2>Live2D 调试台</h2>
+          <p class="panel-sub">WebGL 2D 网格变形 · 原图质感拆层</p>
+        </div>
+        <button class="icon-btn" id="panel-close" type="button" title="收起">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="panel-scroll">
+        <!-- Quick Actions -->
+        <section class="panel-section">
+          <div class="section-label">互动动作触发</div>
+          <div class="action-grid">
+            <button class="action-btn" data-action="toss" type="button">
+              <span class="emoji">🏀</span>
+              <span>抛球炫技</span>
+            </button>
+            <button class="action-btn" data-action="pet" type="button">
+              <span class="emoji">🤚</span>
+              <span>摸头贴贴</span>
+            </button>
+            <button class="action-btn" data-action="startle" type="button">
+              <span class="emoji">🫣</span>
+              <span>缩头护球</span>
+            </button>
+            <button class="action-btn" data-action="hop" type="button">
+              <span class="emoji">✨</span>
+              <span>开心跳跃</span>
+            </button>
+            <button class="action-btn full-span" data-action="blink" type="button">
+              <span>手动眨眼</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- View & Mesh Controls -->
+        <section class="panel-section">
+          <div class="section-label">渲染与网格视图</div>
+
+          <div class="control-row">
+            <label for="explode-slider">图层拆解展开</label>
+            <span class="val" id="explode-val">0%</span>
+          </div>
+          <input id="explode-slider" type="range" min="0" max="100" value="0" />
+
+          <div class="toggle-grid">
+            <label class="toggle-chip">
+              <input type="checkbox" id="wireframe-toggle" />
+              <span>网格线框</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="explode-toggle" />
+              <span>一键拆层</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="breath-toggle" checked />
+              <span>自然呼吸</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="blink-toggle" checked />
+              <span>自动眨眼</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Physics Sliders -->
+        <section class="panel-section">
+          <div class="section-label">物理与追踪参数</div>
+          <div class="control-row">
+            <label for="sensitivity-slider">鼠标追踪灵敏度</label>
+            <span class="val" id="sensitivity-val">1.0×</span>
+          </div>
+          <input id="sensitivity-slider" type="range" min="40" max="180" value="100" />
+
+          <div class="control-row" style="margin-top: 10px;">
+            <label for="elasticity-slider">Q 弹物理弹性</label>
+            <span class="val" id="elasticity-val">1.0×</span>
+          </div>
+          <input id="elasticity-slider" type="range" min="40" max="160" value="100" />
+        </section>
+
+        <!-- 17 Independent Layers List -->
+        <section class="panel-section">
+          <div class="section-head-row">
+            <span class="section-label">独立透明图层清单</span>
+            <button class="text-btn" id="reset-layers-btn" type="button">全部显示</button>
+          </div>
+          <div class="layer-list" id="layer-list"></div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Loading veil -->
+    <div class="loading-veil" id="loading-veil">
+      <div class="loader-card">
+        <div class="spinner"></div>
+        <div id="loading-text">正在加载 17 个高清独立图层...</div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
